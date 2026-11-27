@@ -342,6 +342,51 @@ else
     skip "current-session checks" "CLAUDE_CODE_SESSION_ID unset"
 fi
 
+printf '\nlive name\n'
+
+# Every outcome is one of: the pid-file name, or a refusal. Never a guess.
+cs_live_name "no-such-session-zzzz-$$" >/dev/null 2>&1
+is "cs_live_name refuses an unknown ref" 1 $?
+
+if [ -n "${CLAUDE_SESSION_KIT_HOME:-}" ]; then
+    skip "cs_live_name current-session check" "CLAUDE_SESSION_KIT_HOME is redirected"
+elif [ -n "$cur" ] && cs_is_live "$cur" 2>/dev/null; then
+    want=$(jq -r '.name // empty' "$(cs_pid_file "$cur")" 2>/dev/null)
+    got=$(cs_live_name "$cur" 2>/dev/null)
+    if [ -n "$got" ]; then is "cs_live_name returns the pid-file name of a live session" "$want" "$got"
+    else skip "cs_live_name current-session name" "refused (name clash or no name)"; fi
+else
+    skip "cs_live_name current-session check" "no live current session"
+fi
+
+dead=""
+while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    id=$(basename "$file" .jsonl)
+    cs_is_live "$id" 2>/dev/null || { dead="$id"; break; }
+done <<EOF
+$FILES
+EOF
+if [ -n "$dead" ]; then
+    cs_live_name "$dead" >/dev/null 2>&1
+    is "cs_live_name refuses a dead session" 1 $?
+else
+    skip "cs_live_name dead-session check" "no dead session in the sample"
+fi
+
+# A 1-character id prefix matches many sessions on any real machine.
+amb=""
+for p in 0 1 2 3 4 5 6 7 8 9 a b c d e f; do
+    [ "$(cs_find "$p" 2>/dev/null | grep -c .)" -ge 2 ] && { amb="$p"; break; }
+done
+if [ -n "$amb" ]; then
+    out=$(cs_live_name "$amb" 2>&1 >/dev/null); rc=$?
+    is "cs_live_name refuses an ambiguous ref" 1 "$rc"
+    case "$out" in *"matches"*) ok "ambiguity refusal lists candidates";; *) bad "ambiguity refusal lists candidates" "matches ..." "$out";; esac
+else
+    skip "cs_live_name ambiguity check" "no 1-char prefix matches 2 sessions"
+fi
+
 printf '\nread-only\n'
 
 # Proof by measurement, not by inspection. Only dead sessions are measured: a live
