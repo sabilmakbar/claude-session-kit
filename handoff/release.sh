@@ -32,7 +32,13 @@ case "$TO" in
         exit 1 ;;
 esac
 rm -f "$MARKER" "$HANDOFFS/$ID.guard-seen"
-[ -z "$TO" ] || rm -f "$HANDOFFS/$TO.claimed"
+# $TO.claimed holds one line per handoff that session received; drop only this
+# split's line, and the file itself once no claim is left.
+if [ -n "$TO" ] && [ -e "$HANDOFFS/$TO.claimed" ]; then
+    jq -c --arg f "$ID" 'select(.from != $f)' "$HANDOFFS/$TO.claimed" >"$HANDOFFS/$TO.claimed.tmp"
+    if [ -s "$HANDOFFS/$TO.claimed.tmp" ]; then mv "$HANDOFFS/$TO.claimed.tmp" "$HANDOFFS/$TO.claimed"
+    else rm -f "$HANDOFFS/$TO.claimed.tmp" "$HANDOFFS/$TO.claimed"; fi
+fi
 
 echo "release: guard removed from ${ID:0:8}${TO:+ (link to ${TO:0:8} cleared)}"
 echo "the handoff folder is untouched — it stays as the record of the split"
