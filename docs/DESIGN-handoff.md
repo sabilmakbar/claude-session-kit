@@ -161,6 +161,17 @@ by the claiming agent, semantically, while the old session is still alive to fix
 inadequate note. One active handoff per session: a second split overwrites the first;
 modelling multiple simultaneous outbound topics was considered and skipped.
 
+**A session can receive several handoffs, so `<id>.claimed` is append-only** (changed
+2026-11-27). Outbound is one per session, but inbound is not limited: one session claimed two
+folders in a week. `claim.sh` first wrote `<id>.claimed` with `>`, so the second claim replaced
+the first and the file named only the latest source. A reader of that file alone concluded the
+earlier handoff had never arrived, although the sender's `.handed` marker said `to` was this
+session. The file is now one JSON line per claim, and `release.sh` removes only the line whose
+`from` is the split being released, deleting the file once none is left. `session-guard.sh`
+only tests that the file exists, so it behaves as before. A file in the old single-object
+layout is read the same way. To list everything a session received, either read its
+`.claimed` or find the `*.handed` markers whose `to` is its id; the two agree.
+
 ## Interoperability: the premise behind D1 and D2
 
 **Verified 2026-08-09.** Format cousins exist: Codex CLI keeps JSONL session

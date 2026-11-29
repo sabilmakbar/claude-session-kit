@@ -1467,6 +1467,28 @@ case "$RERR" in *"not a session id"*) ok "…saying why" ;;
     || bad "…and removes nothing" "both kept" "something deleted"
 rm -f "$HDIR/$OLD.handed" "$FAKE/.claude/x.claimed"
 
+# One session can receive several handoffs. Each claim is kept, and release drops only
+# its own line; overwriting once kept just the latest source.
+OLD2=cccc9999-0000-0000-0000-000000000003
+CLAUDE_CODE_SESSION_ID=$OLD  bash "$ROOT/handoff/split.sh" -n "$FAKE/note.md" -t first  >/dev/null 2>&1
+sleep 1   # the folder is named by the second; two splits inside one would share it
+CLAUDE_CODE_SESSION_ID=$OLD2 bash "$ROOT/handoff/split.sh" -n "$FAKE/note.md" -t second >/dev/null 2>&1
+CLAUDE_CODE_SESSION_ID=$NEW bash "$ROOT/handoff/claim.sh" "$(jq -r '.folder' "$HDIR/$OLD.handed")"  >/dev/null 2>&1
+CLAUDE_CODE_SESSION_ID=$NEW bash "$ROOT/handoff/claim.sh" "$(jq -r '.folder' "$HDIR/$OLD2.handed")" >/dev/null 2>&1
+is "a second claim keeps the first" 2 "$(jq -c . "$HDIR/$NEW.claimed" | wc -l | tr -d ' ')"
+bash "$ROOT/handoff/release.sh" "$OLD" >/dev/null 2>&1
+is "release drops only its own claim" "$OLD2" "$(jq -r '.from' "$HDIR/$NEW.claimed" 2>/dev/null)"
+bash "$ROOT/handoff/release.sh" "$OLD2" >/dev/null 2>&1
+[ ! -e "$HDIR/$NEW.claimed" ] && ok "…and the file goes once no claim is left" \
+    || bad "…and the file goes once no claim is left" "removed" "present"
+# A claim file in the old pretty-printed single-object layout still releases cleanly.
+CLAUDE_CODE_SESSION_ID=$OLD bash "$ROOT/handoff/split.sh" -n "$FAKE/note.md" >/dev/null 2>&1
+jq -n --arg o "$OLD" --arg f "$FOLDER" '{from:$o, folder:$f, date:"d"}' >"$HDIR/$NEW.claimed"
+jq --arg to "$NEW" '.to = $to' "$HDIR/$OLD.handed" >"$HDIR/$OLD.handed.t" && mv "$HDIR/$OLD.handed.t" "$HDIR/$OLD.handed"
+bash "$ROOT/handoff/release.sh" "$OLD" >/dev/null 2>&1
+[ ! -e "$HDIR/$NEW.claimed" ] && ok "…including a claim file written by the old overwrite layout" \
+    || bad "…including a claim file written by the old overwrite layout" "removed" "present"
+
 # release with no argument means "this session" — the form the guard's own message
 # suggests, so it has to work.
 CLAUDE_CODE_SESSION_ID=$OLD bash "$ROOT/handoff/split.sh" -n "$FAKE/note.md" >/dev/null 2>&1

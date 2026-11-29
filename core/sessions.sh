@@ -334,6 +334,46 @@ cs_is_live() {
     [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
 }
 
+# cs_live_name <id-or-title> -> the name SendMessage accepts (what ListAgents shows).
+#
+# That is the pid-file .name, not the title cs_resolve_name returns. Refuses rather
+# than guesses: no match, several matches, a dead session, or another live session
+# registered under the same name (O6) all fail with the reason on stderr.
+cs_live_name() {
+    local ref="$1" hits="" id="" n=0 pf="" name="" f="" pid="" pids=""
+    [ -n "$ref" ] || return 1
+    hits=$(cs_find "$ref" 2>/dev/null)
+    n=$(printf '%s' "$hits" | grep -c .)
+    if [ "$n" -eq 0 ]; then
+        printf 'cs_live_name: no session matches "%s"\n' "$ref" >&2; return 1
+    fi
+    if [ "$n" -gt 1 ]; then
+        printf 'cs_live_name: "%s" matches %d sessions, name one:\n' "$ref" "$n" >&2
+        while IFS= read -r id; do
+            printf '  %s  %s\n' "$id" "$(cs_resolve_name "$id")" >&2
+        done <<EOF
+$hits
+EOF
+        return 1
+    fi
+    id="$hits"
+    cs_is_live "$id" || { printf 'cs_live_name: session %s is not live\n' "$id" >&2; return 1; }
+    pf=$(cs_pid_file "$id")
+    name=$(jq -r '.name // empty' "$pf" 2>/dev/null)
+    [ -n "$name" ] || { printf 'cs_live_name: pid-file for %s has no name\n' "$id" >&2; return 1; }
+
+    while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        [ "$(jq -r '.name // empty' "$f" 2>/dev/null)" = "$name" ] || continue
+        pid=$(jq -r '.pid // empty' "$f" 2>/dev/null)
+        [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && pids="$pids $pid"
+    done < <(_cs_find_files "$(_cs_pids_dir)" 1 1 '*.json')
+    if [ "$(printf '%s\n' $pids | grep -c .)" -gt 1 ]; then
+        printf 'cs_live_name: name "%s" is shared by live pids:%s\n' "$name" "$pids" >&2; return 1
+    fi
+    printf '%s' "$name"
+}
+
 # --- name resolution --------------------------------------------------------
 
 # cs_resolve_name <session-id> -> best-known display name.

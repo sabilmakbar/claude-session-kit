@@ -42,8 +42,10 @@ if [ -r "$MARKER" ]; then
 fi
 
 mkdir -p "$HANDOFFS"
-jq -n --arg from "$OLD" --arg dir "$DIR" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    '{from:$from, folder:$dir, date:$date}' >"$HANDOFFS/$NEW.claimed"
+# One JSON line per claim, appended: a session can receive several handoffs, and
+# overwriting kept only the latest source. release.sh removes just its own line.
+jq -nc --arg from "$OLD" --arg dir "$DIR" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    '{from:$from, folder:$dir, date:$date}' >>"$HANDOFFS/$NEW.claimed"
 
 echo "claim: linked ${OLD:0:8} -> ${NEW:0:8}"
 echo
