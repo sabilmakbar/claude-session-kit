@@ -183,9 +183,15 @@ printf 'smoke: %d transcripts\n\n' "$N"
 # One pass, not three. These files run to megabytes, and scanning each one once per
 # question does not scale with a session history. Output is tagged so a single read
 # answers all three: `!` for a line that is not JSON, `<type>\t<value>` for a title.
+#
+# A lone high surrogate escape (an emoji cut in half) is valid for JSON.parse, which is
+# what Claude Code reads with, but jq 1.7.1 rejects the whole line. It is swapped for
+# U+FFFD first so it is not reported as malformed; complete pairs are left alone. A lone
+# low surrogate already parses, so only the high half needs this.
 scan() {  # <file> -> tagged lines
     jq -Rr '
         . as $line
+        | gsub("\\\\ud[89abAB][0-9a-fA-F]{2}(?!\\\\ud[c-fC-F][0-9a-fA-F]{2})"; "\\ufffd")
         | try (fromjson
                | select(.type=="custom-title" or .type=="ai-title")
                | [.type, (.customTitle // .aiTitle // empty)]
@@ -241,6 +247,17 @@ if [ "$pidfiles" -gt 0 ]; then
 else
     skip "pid-file schema check" "no pid-files present"
 fi
+
+printf '\nscan self-check\n'
+
+# The one place this suite writes a literal: a result is only evidence beside a case
+# forced to give the opposite answer, so scan gets one line that must pass and one that
+# must not. Without the second, "no malformed lines" could just mean scan flags nothing.
+sc() { local f; f=$(mktemp); printf '%s\n' "$1" >"$f"; scan "$f"; rm -f "$f"; }
+is "scan accepts a lone high surrogate"   0 "$(sc '{"a":"x\ud83c","b":1}' | grep -cx '!')"
+is "scan still flags a broken line"       1 "$(sc '{"a":' | grep -cx '!')"
+is "scan keeps a complete surrogate pair" "ai-title"$'\t'"Go "$'\xf0\x9f\x98\x80' \
+   "$(sc '{"type":"ai-title","aiTitle":"Go 😀"}')"
 
 printf '\ntranscripts\n'
 
