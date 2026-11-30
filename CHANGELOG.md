@@ -28,17 +28,18 @@ says nothing about the other.
   ([#60](https://github.com/sabilmakbar/claude-session-kit/pull/60)).
 - The `suggest-rename` skill reads a session and offers up to three titles that differ in
   substance, and renames nothing. It now holds the naming rules, and it also checks a title the
-  user wrote against them.
+  user wrote against them ([#61](https://github.com/sabilmakbar/claude-session-kit/pull/61)).
 - `install.sh` warns when the installed plugin lacks a skill the checkout ships, naming each. The
   version check compares one number, so a plugin from before a new skill still read as current.
-  The list comes from `skills/*/`, and the check is read-only, so it runs under `--dry-run`.
+  The list comes from `skills/*/`, and the check is read-only, so it runs under `--dry-run`
+  ([#61](https://github.com/sabilmakbar/claude-session-kit/pull/61)).
 
 ### Changed
 
 - `rename-session` applies only a title the user approved from `suggest-rename`, or text the user
   gave exactly. A bare "rename this" now shows options first and never renames directly. It stops
-  with a message if `suggest-rename` is not installed.
-- The drift hook offers `suggest-rename` where it offered `rename-session`.
+  with a message if `suggest-rename` is not installed ([#61](https://github.com/sabilmakbar/claude-session-kit/pull/61)).
+- The drift hook offers `suggest-rename` where it offered `rename-session` ([#61](https://github.com/sabilmakbar/claude-session-kit/pull/61)).
 - `<id>.claimed` keeps one line per handoff a session receives. A second claim used to overwrite
   the first, so releasing one split could clear the guard for another. `release.sh` drops only
   its own line ([#60](https://github.com/sabilmakbar/claude-session-kit/pull/60)).
