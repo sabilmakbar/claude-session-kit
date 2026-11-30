@@ -18,6 +18,37 @@ that was tagged, and the tag is what you check out to go back to it. Versions mo
 from claude-memory-kit: the two share conventions, neither depends on the other, and a bump in one
 says nothing about the other.
 
+## Unreleased
+
+### Added
+
+- `cs_live_name <id-or-title>` prints the name a live session answers to in `SendMessage` and
+  `ListAgents`, which is the pid-file name and not the title. It refuses on no match, several
+  matches, a dead session, or a name two live sessions share
+  ([#60](https://github.com/sabilmakbar/claude-session-kit/pull/60)).
+- The `suggest-rename` skill reads a session and offers up to three titles that differ in
+  substance, and renames nothing. It now holds the naming rules, and it also checks a title the
+  user wrote against them.
+- `install.sh` warns when the installed plugin lacks a skill the checkout ships, naming each. The
+  version check compares one number, so a plugin from before a new skill still read as current.
+  The list comes from `skills/*/`, and the check is read-only, so it runs under `--dry-run`.
+
+### Changed
+
+- `rename-session` applies only a title the user approved from `suggest-rename`, or text the user
+  gave exactly. A bare "rename this" now shows options first and never renames directly. It stops
+  with a message if `suggest-rename` is not installed.
+- The drift hook offers `suggest-rename` where it offered `rename-session`.
+- `<id>.claimed` keeps one line per handoff a session receives. A second claim used to overwrite
+  the first, so releasing one split could clear the guard for another. `release.sh` drops only
+  its own line ([#60](https://github.com/sabilmakbar/claude-session-kit/pull/60)).
+
+### Fixed
+
+- `tests/smoke.sh` no longer reports a transcript line holding a lone high surrogate escape as
+  malformed. jq 1.7.1 rejects it while `JSON.parse` and python accept it; recorded as O29 in
+  `docs/INTERNALS.md` ([#60](https://github.com/sabilmakbar/claude-session-kit/pull/60)).
+
 ## 0.5.0
 
 Released on 2026-10-27.
