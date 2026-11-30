@@ -655,6 +655,26 @@ case "$PLUG_STATE" in
     echo "  a version behind means the skills are the older copy, even though the hooks and"
     echo "  libraries this run just deployed are current." ;;
 esac
+# Skills this checkout ships that the installed plugin does not have. The version check
+# above compares one number, so a plugin that predates a new skill can still read as
+# "current" while the skill is missing and the other skills point at it. The list comes
+# from skills/*/, so a new skill is covered without editing this block. Read-only, so it
+# runs under --dry-run. Warns and carries on: the plugin is installed by a separate
+# command, and a missing skill is not a reason to abort the hooks and libraries.
+case "$PLUG_STATE" in
+  current|ahead:*|stale:*)
+    PLUG_DIR=$(ls -d "$PLUG_CACHE"/*/ 2>/dev/null | sort -V | tail -1 || true)
+    PLUG_MISSING=""
+    for d in "$ROOT"/skills/*/; do
+        sk=$(basename "$d")
+        [ -f "$PLUG_DIR/skills/$sk/SKILL.md" ] || PLUG_MISSING="$PLUG_MISSING $sk"
+    done
+    if [ -n "$PLUG_MISSING" ]; then
+        echo "  warning: the installed plugin is missing skills this checkout ships:$PLUG_MISSING"
+        echo "      claude plugin update $PLUG_NAME@$PLUG_MKT      (restart to apply)"
+        echo "  skills that point at a missing one stop with a message instead of working."
+    fi ;;
+esac
 # The pin and this checkout are two independent choices, and they can disagree with nothing
 # reporting it later: a tree between tags carries a version git describe cannot reduce to
 # digits, so the release accessor returns rc 1 and the daily halves notice stays quiet.

@@ -2654,6 +2654,32 @@ printf '%s' "$(pin_run "$d")" | grep -q 'not on a tag' \
     && ok "a pin on an untagged checkout is reported" \
     || bad "a stale pin on an untagged checkout is reported" "the gap" "silence"
 rm -rf "$(dirname "$d")"
+# The installer lists skills this checkout ships that the installed plugin lacks. Two fake
+# plugin caches: one holding every skills/*/ directory, one with the last one removed. The
+# complete cache must stay silent, or a warning on every run would train people to ignore it.
+SK_ALL=$(cd "$ROOT/skills" && ls -d */ | tr -d /)
+SK_LAST=$(printf '%s\n' "$SK_ALL" | tail -1)
+skills_cache() {  # <prefix> [<skill to leave out>] -> a prefix with the plugin enabled and cached
+    mkdir -p "$1/plugins/cache/session-kit/session-kit/9.9.9"
+    printf '{"enabledPlugins":{"session-kit@session-kit":true}}' > "$1/settings.json"
+    for sk in $SK_ALL; do
+        [ "$sk" = "${2:-}" ] && continue
+        mkdir -p "$1/plugins/cache/session-kit/session-kit/9.9.9/skills/$sk"
+        cp "$ROOT/skills/$sk/SKILL.md" "$1/plugins/cache/session-kit/session-kit/9.9.9/skills/$sk/"
+    done
+}
+d=$(mktemp -d)/.claude; skills_cache "$d" "$SK_LAST"
+OUT=$(CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$d" bash "$ROOT/install.sh" --dry-run 2>&1 </dev/null)
+printf '%s' "$OUT" | grep -q "plugin is missing skills this checkout ships: $SK_LAST\$" \
+    && ok "a plugin cache missing a skill is named" \
+    || bad "a plugin cache missing $SK_LAST is named" "a warning naming it" "silence"
+rm -rf "$(dirname "$d")"
+d=$(mktemp -d)/.claude; skills_cache "$d"
+OUT=$(CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$d" bash "$ROOT/install.sh" --dry-run 2>&1 </dev/null)
+printf '%s' "$OUT" | grep -q 'plugin is missing skills' \
+    && bad "a complete plugin cache stays silent" "no warning" "a warning" \
+    || ok "a complete plugin cache stays silent"
+rm -rf "$(dirname "$d")"
 # A pin below an existing cache directory is silently out of effect, because the newest
 # directory is the one that loads. The report must name the blocking directory; and without
 # the pin, the same cache shape must get the development-shaped message instead, or the
