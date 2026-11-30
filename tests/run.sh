@@ -2657,12 +2657,13 @@ rm -rf "$(dirname "$d")"
 # The installer lists skills this checkout ships that the installed plugin lacks. Two fake
 # plugin caches: one holding every skills/*/ directory, one with the last one removed. The
 # complete cache must stay silent, or a warning on every run would train people to ignore it.
-SK_ALL=$(cd "$ROOT/skills" && ls -d */ | tr -d /)
-SK_LAST=$(printf '%s\n' "$SK_ALL" | tail -1)
+# Globs, not a word-split variable: this suite also runs under zsh, which does not split.
+SK_LAST=""; for _d in "$ROOT"/skills/*/; do SK_LAST=$(basename "$_d"); done
 skills_cache() {  # <prefix> [<skill to leave out>] -> a prefix with the plugin enabled and cached
     mkdir -p "$1/plugins/cache/session-kit/session-kit/9.9.9"
     printf '{"enabledPlugins":{"session-kit@session-kit":true}}' > "$1/settings.json"
-    for sk in $SK_ALL; do
+    for _d in "$ROOT"/skills/*/; do
+        sk=$(basename "$_d")
         [ "$sk" = "${2:-}" ] && continue
         mkdir -p "$1/plugins/cache/session-kit/session-kit/9.9.9/skills/$sk"
         cp "$ROOT/skills/$sk/SKILL.md" "$1/plugins/cache/session-kit/session-kit/9.9.9/skills/$sk/"
