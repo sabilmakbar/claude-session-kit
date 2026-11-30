@@ -1,73 +1,36 @@
 ---
 name: rename-session
-description: Propose one brief, descriptive sentence-style title for the current Claude Code session by reading its transcript, then apply it directly. Use when the user asks to rename this session, suggest a session name, or says the session title has gone stale or no longer matches what the work became. Renames the current session only.
+description: Apply a session title the user has approved, or wrote themselves, to the current Claude Code session. Use after suggest-rename, or when the user gives an exact title to set. Renames the current session only. A bare "rename this" starts with the suggest-rename skill, never with a direct rename.
 ---
 
 # Rename a session
 
-You read the transcript, decide one title, and apply it the only way that works for
-that session. The user should not have to invent a name or know which storage layer
-is involved.
+You apply a title the user has chosen, the only way that works for that session. The
+user should not have to know which storage layer is involved. You do not write
+titles: the `suggest-rename` skill owns the naming rules and the options.
 
-## 1. Read the arc
+## 1. Get the title
 
-```bash
-. "$HOME/.claude/session-kit/core/sessions.sh"
-tr=$(cs_transcript_path "$CLAUDE_CODE_SESSION_ID")
-cs_resolve_name "$CLAUDE_CODE_SESSION_ID"      # the name it has now
-```
+- **The user approved a `suggest-rename` option** (by number, or with their own
+  edit): apply that title. If the options are no longer in context after a
+  compaction, recover them from the transcript.
+- **The user gave an exact title:** apply that text as written.
+- **Neither** (for example a bare "rename this"): do not rename. Run the
+  `suggest-rename` skill, show its options, and wait for the user to pick one.
 
-> **If that path does not exist**, this kit's libraries are not installed. The plugin ships
-> this skill; `install.sh` ships what the skill runs. Say so plainly and name the fix:
-> `install.sh` from the kit checkout, then a new session. Do not work around it.
+> **If the `suggest-rename` skill is not available**, say so plainly and stop. Do
+> not write a title yourself: it would skip the naming rules. The fix is to update
+> the plugin so both skills are installed.
 
-For the current session you already have the conversation in context — use it, and
-read the transcript only to recover earlier parts that have been compacted away.
+Before you apply, check that the title is not empty, is a single line, and is under
+200 characters.
 
-## 2. Write one title
+> **If `$HOME/.claude/session-kit/naming/rename.sh` does not exist**, this kit's
+> libraries are not installed. The plugin ships this skill; `install.sh` ships what
+> the skill runs. Say so plainly and name the fix: `install.sh` from the kit checkout,
+> then a new session. Do not work around it.
 
-**Name the arc, not either endpoint.** This is the whole job, and both ends are
-traps. The existing `ai-title` is pinned to the opening message and never updates,
-so it describes only where the session started. Naming it after the last hour is the
-same mistake reversed — a session covering a machine setup, a release, a sync
-redesign and two new repos is not "session-kit-project-structure" just because that
-came up most recently. Cover the span of work.
-
-Then:
-
-- **Sentence-style, not a slug.** This is the rule most often broken — earlier
-  versions of this skill broke it — so check the output against it before presenting
-  anything.
-
-  - Capitalise the first word. Use spaces between words.
-  - Never slugify the title itself: if the whole thing is joined by `-` or `_`, it
-    is an identifier, not a title.
-  - A colon is the natural separator for scope and detail: `Scope: what happened`.
-  - **Keep real names exactly as they are spelled.** Repos, packages, commands and
-    files are proper nouns — `relo-calculator`, `claude-session-kit`, `jq`, `macOS`
-    — and must never be "de-slugified" into prose. The rule is about the sentence
-    around them, not about the names themselves.
-
-  | Write this | Not this |
-  |---|---|
-  | `Check relo-calculator deployment readiness` | `check-relo-calculator-deploy` |
-  | `Memory & session toolkits: Mac setup, sync redesign` | `memory-session-toolkit-buildout` |
-  | `Session naming: title storage internals` | `session-kit-naming-investigation` |
-  | `Recreate codebase with anonymized data` | `recreate_codebase_anon` |
-
-  The first row is a real auto-generated title from this machine, and it is the
-  model to follow: a sentence, with the repo name left intact inside it. `/rename`
-  accepts free text and imposes no format, so the slug habit comes from us, not the
-  tool.
-- **Front-load what distinguishes it.** Tabs shrink as more are opened, so the
-  visible width is small and unpredictable — never assume a character budget. Put the
-  words that tell sessions apart first, so the title still reads at any truncation
-  point. The full string survives in the session list and in search.
-- **One title.** Offer alternatives only if the user asks or the arc genuinely
-  splits in two.
-- Keep it under 200 characters and on a single line.
-
-## 3. Apply it
+## 2. Apply it
 
 Apply it directly. No paste, no follow-up step:
 

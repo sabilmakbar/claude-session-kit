@@ -96,6 +96,7 @@ jobs:
           # on missing files, and the leading ! would read that error as a pass.
           ! grep -qE '^\. (core|naming|notes)/|^handoff/' \
             skills/rename-session/SKILL.md \
+            skills/suggest-rename/SKILL.md \
             skills/session-note/SKILL.md \
             skills/handoff/SKILL.md
 

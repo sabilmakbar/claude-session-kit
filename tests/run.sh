@@ -1615,7 +1615,7 @@ is "a near-empty session gets no wrong-session check" "" "$(drift "$ID")"
 
 fill "$ID" 10
 OUT=$(drift "$ID")   # same pid — gate A cannot re-fire; gate B: 11-1=10 >= 10
-case "$OUT" in *Drift\ check*Fixing\ the\ tokenizer*rename-session*handoff*) ok "the cadence check names the title and both remedies" ;;
+case "$OUT" in *Drift\ check*Fixing\ the\ tokenizer*suggest-rename*handoff*) ok "the cadence check names the title and both remedies" ;;
     *) bad "the cadence check names the title and both remedies" "drift payload" "${OUT:-silence}";; esac
 # Between the cadence checks the hook is NOT silent any more, and that is issue #20.
 # What it carries is the one-line session check, never a second drift payload.
@@ -1705,7 +1705,7 @@ jq -n --arg p "$$" --arg i "$ID" --arg v "$CLAUDE_SESSION_KIT_VERIFIED_VERSION" 
     '{pid:($p|tonumber),sessionId:$i,version:$v}' >"$PIDS/$$.json"
 drift "$ID" >/dev/null                      # lay the marker (near-empty: silent)
 fill "$ID" 10
-case "$(drift "$ID")" in *Naming\ check*rename-session*) ok "an untitled session is nudged toward a name" ;;
+case "$(drift "$ID")" in *Naming\ check*suggest-rename*) ok "an untitled session is nudged toward a name" ;;
     *) bad "an untitled session is nudged toward a name" "naming payload" "silence";; esac
 drop_home
 
@@ -2050,7 +2050,7 @@ is "skills have no relative sources" "" \
 # with no shell step, so whatever the repo file says is what runs. Asserting the property
 # here is what stops a rewrite creeping back.
 noabs=""
-for sk in rename-session session-note handoff; do
+for sk in rename-session suggest-rename session-note handoff; do
     grep -qE '(^\. |^)"\$HOME/\.claude/session-kit/' "$ROOT/skills/$sk/SKILL.md" \
         || noabs="$noabs $sk"
 done

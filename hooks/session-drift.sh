@@ -82,9 +82,9 @@ if [ $((lines - seen_lines)) -ge "$EVERY" ]; then
     mark || exit 0
     case "$name" in
         "${sid:0:8}")
-            printf 'Naming check: this session has no real title (only its id, %s entries in). If the work has taken a clear shape, offer to name it via the rename-session skill; otherwise say nothing.\n' "$lines" ;;
+            printf 'Naming check: this session has no real title (only its id, %s entries in). If the work has taken a clear shape, offer to name it via the suggest-rename skill; otherwise say nothing.\n' "$lines" ;;
         *)
-            printf 'Drift check (runs every ~%s entries — judge silently, mention it ONLY if something is off): this session is titled "%s". If the recent conversation still matches, say nothing. If it is the same work evolved past that title, offer the rename-session skill. If a distinct second topic has grown here, offer to split it into a fresh session via the handoff skill.\n' \
+            printf 'Drift check (runs every ~%s entries — judge silently, mention it ONLY if something is off): this session is titled "%s". If the recent conversation still matches, say nothing. If it is the same work evolved past that title, offer the suggest-rename skill. If a distinct second topic has grown here, offer to split it into a fresh session via the handoff skill.\n' \
                 "$EVERY" "$name" ;;
     esac
     exit 0

@@ -337,7 +337,7 @@ for f in core/sessions.sh naming/rename.sh notes/note.sh tests/smoke.sh config.e
          settings.snippet.json \
          hooks/version-check.sh hooks/session-note.sh hooks/session-guard.sh hooks/session-drift.sh \
          handoff/export.sh handoff/import.sh handoff/split.sh handoff/claim.sh handoff/release.sh \
-         skills/rename-session/SKILL.md skills/session-note/SKILL.md skills/handoff/SKILL.md; do
+         skills/rename-session/SKILL.md skills/suggest-rename/SKILL.md skills/session-note/SKILL.md skills/handoff/SKILL.md; do
     [ -f "$ROOT/$f" ] || { echo "install.sh: missing $f — run from a full checkout" >&2; exit 1; }
 done
 
@@ -731,7 +731,7 @@ if BEHIND=$(kit_behind); then
         echo "  none of it is released yet, so a checkout off any branch has no newer tag to move to."
     fi
 fi
-echo "  they appear as /session-kit:rename-session, /session-kit:session-note, /session-kit:handoff"
+echo "  they appear as /session-kit:suggest-rename, /session-kit:rename-session, /session-kit:session-note, /session-kit:handoff"
 echo "timing knobs (drift cadence, pickup window) live in $DEST_LIB/config —"
 echo "  uncomment a line to change one; upgrades never overwrite your edits."
 echo "the libraries are usable directly too:"

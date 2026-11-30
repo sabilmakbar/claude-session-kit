@@ -11,11 +11,12 @@ server, no telemetry, nothing to build.
 
 ## What you get
 
-Three skills to use inside any session:
+Four skills to use inside any session:
 
 | Skill | What it does |
 |---|---|
-| `/session-kit:rename-session` | Writes a proper title for the current session. Shows up in the tab and the session picker. |
+| `/session-kit:suggest-rename` | Suggests up to three titles for the current session, and renames nothing. |
+| `/session-kit:rename-session` | Applies the title you picked to the current session. Shows up in the tab and the session picker. |
 | `/session-kit:session-note` | Saves a short "decided / done / next" note. It greets you when you reopen the session. |
 | `/session-kit:handoff` | Moves sessions to another machine, or splits an overgrown session into a fresh one. |
 
