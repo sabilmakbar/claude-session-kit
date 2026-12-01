@@ -1615,7 +1615,7 @@ is "a near-empty session gets no wrong-session check" "" "$(drift "$ID")"
 
 fill "$ID" 10
 OUT=$(drift "$ID")   # same pid — gate A cannot re-fire; gate B: 11-1=10 >= 10
-case "$OUT" in *Drift\ check*Fixing\ the\ tokenizer*rename-session*handoff*) ok "the cadence check names the title and both remedies" ;;
+case "$OUT" in *Drift\ check*Fixing\ the\ tokenizer*suggest-rename*handoff*) ok "the cadence check names the title and both remedies" ;;
     *) bad "the cadence check names the title and both remedies" "drift payload" "${OUT:-silence}";; esac
 # Between the cadence checks the hook is NOT silent any more, and that is issue #20.
 # What it carries is the one-line session check, never a second drift payload.
@@ -1705,7 +1705,7 @@ jq -n --arg p "$$" --arg i "$ID" --arg v "$CLAUDE_SESSION_KIT_VERIFIED_VERSION" 
     '{pid:($p|tonumber),sessionId:$i,version:$v}' >"$PIDS/$$.json"
 drift "$ID" >/dev/null                      # lay the marker (near-empty: silent)
 fill "$ID" 10
-case "$(drift "$ID")" in *Naming\ check*rename-session*) ok "an untitled session is nudged toward a name" ;;
+case "$(drift "$ID")" in *Naming\ check*suggest-rename*) ok "an untitled session is nudged toward a name" ;;
     *) bad "an untitled session is nudged toward a name" "naming payload" "silence";; esac
 drop_home
 
@@ -2050,7 +2050,7 @@ is "skills have no relative sources" "" \
 # with no shell step, so whatever the repo file says is what runs. Asserting the property
 # here is what stops a rewrite creeping back.
 noabs=""
-for sk in rename-session session-note handoff; do
+for sk in rename-session suggest-rename session-note handoff; do
     grep -qE '(^\. |^)"\$HOME/\.claude/session-kit/' "$ROOT/skills/$sk/SKILL.md" \
         || noabs="$noabs $sk"
 done
@@ -2653,6 +2653,33 @@ d=$(pin_prefix v0.3.1)
 printf '%s' "$(pin_run "$d")" | grep -q 'not on a tag' \
     && ok "a pin on an untagged checkout is reported" \
     || bad "a stale pin on an untagged checkout is reported" "the gap" "silence"
+rm -rf "$(dirname "$d")"
+# The installer lists skills this checkout ships that the installed plugin lacks. Two fake
+# plugin caches: one holding every skills/*/ directory, one with the last one removed. The
+# complete cache must stay silent, or a warning on every run would train people to ignore it.
+# Globs, not a word-split variable: this suite also runs under zsh, which does not split.
+SK_LAST=""; for _d in "$ROOT"/skills/*/; do SK_LAST=$(basename "$_d"); done
+skills_cache() {  # <prefix> [<skill to leave out>] -> a prefix with the plugin enabled and cached
+    mkdir -p "$1/plugins/cache/session-kit/session-kit/9.9.9"
+    printf '{"enabledPlugins":{"session-kit@session-kit":true}}' > "$1/settings.json"
+    for _d in "$ROOT"/skills/*/; do
+        sk=$(basename "$_d")
+        [ "$sk" = "${2:-}" ] && continue
+        mkdir -p "$1/plugins/cache/session-kit/session-kit/9.9.9/skills/$sk"
+        cp "$ROOT/skills/$sk/SKILL.md" "$1/plugins/cache/session-kit/session-kit/9.9.9/skills/$sk/"
+    done
+}
+d=$(mktemp -d)/.claude; skills_cache "$d" "$SK_LAST"
+OUT=$(CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$d" bash "$ROOT/install.sh" --dry-run 2>&1 </dev/null)
+printf '%s' "$OUT" | grep -q "plugin is missing skills this checkout ships: $SK_LAST\$" \
+    && ok "a plugin cache missing a skill is named" \
+    || bad "a plugin cache missing $SK_LAST is named" "a warning naming it" "silence"
+rm -rf "$(dirname "$d")"
+d=$(mktemp -d)/.claude; skills_cache "$d"
+OUT=$(CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$d" bash "$ROOT/install.sh" --dry-run 2>&1 </dev/null)
+printf '%s' "$OUT" | grep -q 'plugin is missing skills' \
+    && bad "a complete plugin cache stays silent" "no warning" "a warning" \
+    || ok "a complete plugin cache stays silent"
 rm -rf "$(dirname "$d")"
 # A pin below an existing cache directory is silently out of effect, because the newest
 # directory is the one that loads. The report must name the blocking directory; and without

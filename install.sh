@@ -337,7 +337,7 @@ for f in core/sessions.sh naming/rename.sh notes/note.sh tests/smoke.sh config.e
          settings.snippet.json \
          hooks/version-check.sh hooks/session-note.sh hooks/session-guard.sh hooks/session-drift.sh \
          handoff/export.sh handoff/import.sh handoff/split.sh handoff/claim.sh handoff/release.sh \
-         skills/rename-session/SKILL.md skills/session-note/SKILL.md skills/handoff/SKILL.md; do
+         skills/rename-session/SKILL.md skills/suggest-rename/SKILL.md skills/session-note/SKILL.md skills/handoff/SKILL.md; do
     [ -f "$ROOT/$f" ] || { echo "install.sh: missing $f — run from a full checkout" >&2; exit 1; }
 done
 
@@ -655,6 +655,26 @@ case "$PLUG_STATE" in
     echo "  a version behind means the skills are the older copy, even though the hooks and"
     echo "  libraries this run just deployed are current." ;;
 esac
+# Skills this checkout ships that the installed plugin does not have. The version check
+# above compares one number, so a plugin that predates a new skill can still read as
+# "current" while the skill is missing and the other skills point at it. The list comes
+# from skills/*/, so a new skill is covered without editing this block. Read-only, so it
+# runs under --dry-run. Warns and carries on: the plugin is installed by a separate
+# command, and a missing skill is not a reason to abort the hooks and libraries.
+case "$PLUG_STATE" in
+  current|ahead:*|stale:*)
+    PLUG_DIR=$(ls -d "$PLUG_CACHE"/*/ 2>/dev/null | sort -V | tail -1 || true)
+    PLUG_MISSING=""
+    for d in "$ROOT"/skills/*/; do
+        sk=$(basename "$d")
+        [ -f "$PLUG_DIR/skills/$sk/SKILL.md" ] || PLUG_MISSING="$PLUG_MISSING $sk"
+    done
+    if [ -n "$PLUG_MISSING" ]; then
+        echo "  warning: the installed plugin is missing skills this checkout ships:$PLUG_MISSING"
+        echo "      claude plugin update $PLUG_NAME@$PLUG_MKT      (restart to apply)"
+        echo "  skills that point at a missing one stop with a message instead of working."
+    fi ;;
+esac
 # The pin and this checkout are two independent choices, and they can disagree with nothing
 # reporting it later: a tree between tags carries a version git describe cannot reduce to
 # digits, so the release accessor returns rc 1 and the daily halves notice stays quiet.
@@ -731,7 +751,7 @@ if BEHIND=$(kit_behind); then
         echo "  none of it is released yet, so a checkout off any branch has no newer tag to move to."
     fi
 fi
-echo "  they appear as /session-kit:rename-session, /session-kit:session-note, /session-kit:handoff"
+echo "  they appear as /session-kit:suggest-rename, /session-kit:rename-session, /session-kit:session-note, /session-kit:handoff"
 echo "timing knobs (drift cadence, pickup window) live in $DEST_LIB/config —"
 echo "  uncomment a line to change one; upgrades never overwrite your edits."
 echo "the libraries are usable directly too:"
