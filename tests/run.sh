@@ -1016,7 +1016,7 @@ drg checkout -q -b drift-feature
 printf '\n' >>"$DRC/core/sessions.sh"; drg add -A; drg commit -q --no-verify -m featlib
 drg checkout -q "$DRBASE" 2>/dev/null
 OUT=$( cd "$DRC" && CLAUDE_SESSION_KIT_PREFIX="$DRH" git checkout -q drift-feature 2>&1 )
-printf '%s' "$OUT" | grep -q 'does not match this checkout' \
+grep -q 'does not match this checkout' <<<"$OUT" \
     && ok "post-checkout: a branch switch runs the check" \
     || bad "post-checkout fires" "a mismatch notice" "${OUT:-silence}"
 OUT=$( cd "$DRC" && CLAUDE_SESSION_KIT_PREFIX="$DRH" git checkout -q -- README.md 2>&1 )
@@ -1033,7 +1033,7 @@ git -C "$DRU" -c user.email=t@e -c user.name=t commit -q --no-verify -am uplib
 stamp HEAD
 OUT=$( cd "$DRC" && CLAUDE_SESSION_KIT_PREFIX="$DRH" \
         git -c user.email=t@e -c user.name=t pull -q --no-rebase up HEAD 2>&1 )
-printf '%s' "$OUT" | grep -q 'does not match this checkout' \
+grep -q 'does not match this checkout' <<<"$OUT" \
     && ok "post-merge: a pull that changes a deployed file runs the check" \
     || bad "post-merge fires" "a mismatch notice" "${OUT:-silence}"
 stamp HEAD
@@ -1048,7 +1048,7 @@ stamp HEAD~1
 OUT=$( cd "$DRC" && CLAUDE_SESSION_KIT_PREFIX="$DRH" bash guardrail/post-rewrite amend 2>&1 )
 is "post-rewrite: amend is ignored" "" "$OUT"
 OUT=$( cd "$DRC" && CLAUDE_SESSION_KIT_PREFIX="$DRH" bash guardrail/post-rewrite rebase 2>&1 )
-printf '%s' "$OUT" | grep -q 'does not match this checkout' \
+grep -q 'does not match this checkout' <<<"$OUT" \
     && ok "post-rewrite: rebase runs the check (git pull --rebase)" \
     || bad "post-rewrite on rebase" "a mismatch notice" "${OUT:-silence}"
 
@@ -2465,7 +2465,7 @@ OUT=$(CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$P" bash "$ROOT/in
 [ -e "$P/skills/rename-session" ] \
     && bad "a bare copy of ours is retired" "absent" "present" \
     || ok "a bare copy of ours is retired"
-printf '%s' "$OUT" | grep -q 'retired the bare copy' \
+grep -q 'retired the bare copy' <<<"$OUT" \
     && ok "…and the run says so" || bad "…and the run says so" "a retirement line" "$OUT"
 
 # A copy without the marker belongs to someone else. Deleting it would lose their file,
@@ -2476,7 +2476,7 @@ OUT=$(CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$P" bash "$ROOT/in
 grep -q 'someone elses skill' "$P/skills/session-note/SKILL.md" \
     && ok "a copy we did not write is left alone" \
     || bad "a copy we did not write is left alone" "kept" "deleted"
-printf '%s' "$OUT" | grep -q 'shadows the plugin' \
+grep -q 'shadows the plugin' <<<"$OUT" \
     && ok "…and the run says it shadows the plugin" \
     || bad "…and the run says it shadows the plugin" "a shadowing warning" "$OUT"
 
@@ -2500,7 +2500,7 @@ OUT=$(CLAUDE_SESSION_KIT_PREFIX="$P" bash "$ROOT/install.sh" --uninstall 2>&1)
 grep -q 'my own handoff skill' "$P/skills/handoff/SKILL.md" 2>/dev/null \
     && ok "uninstall leaves a user-owned skills/handoff alone" \
     || bad "uninstall leaves a user-owned skills/handoff alone" "kept" "deleted"
-printf '%s' "$OUT" | grep -q "skipped $P/skills/handoff" \
+grep -q "skipped $P/skills/handoff" <<<"$OUT" \
     && ok "…and reports it as skipped" || bad "…and reports it as skipped" "a skipped line" "$OUT"
 [ -e "$P/skills/session-note" ] \
     && bad "uninstall still removes a bare copy of ours" "absent" "present" \
@@ -2564,7 +2564,7 @@ plug_case() {   # <label> <expected substring> [seed commands]
     new_home; P="$FAKE/.claude"; mkdir -p "$P"
     eval "$seed"
     OUT=$(CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$P" bash "$ROOT/install.sh" 2>&1)
-    printf '%s' "$OUT" | grep -q "$want" \
+    grep -q "$want" <<<"$OUT" \
         && ok "installer, $lbl" || bad "installer, $lbl" "$want" "$(printf '%s' "$OUT" | tail -4)"
     drop_home
 }
@@ -2605,7 +2605,7 @@ plug_case "pinned to a branch: falls back to the release" "the newest release" \
 # half you are missing is the least useful moment to omit it.
 new_home; P="$FAKE/.claude"; mkdir -p "$P"
 OUT=$(CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$P" bash "$ROOT/install.sh" --dry-run 2>&1)
-printf '%s' "$OUT" | grep -q "claude plugin install session-kit@session-kit" \
+grep -q "claude plugin install session-kit@session-kit" <<<"$OUT" \
     && ok "installer, --dry-run still reports the plugin state" \
     || bad "installer, --dry-run reports plugin state" "the install command" "$(printf '%s' "$OUT" | tail -3)"
 drop_home
@@ -2632,17 +2632,17 @@ pin_run() {      # <prefix> -> installer output from the tagged clone
 }
 git -C "$PC" tag -f v9.9.9 >/dev/null 2>&1
 d=$(pin_prefix v0.3.1); OUT=$(pin_run "$d")
-printf '%s' "$OUT" | grep -q 'pinned to v0.3.1 but this checkout is v9.9.9' \
+grep -q 'pinned to v0.3.1 but this checkout is v9.9.9' <<<"$OUT" \
     && ok "pin against a different tag is reported" \
     || bad "pin against a different tag is reported" "the disagreement" "silence"
-printf '%s' "$OUT" | grep -q 'marketplace add sabilmakbar/claude-session-kit@v9.9.9' \
+grep -q 'marketplace add sabilmakbar/claude-session-kit@v9.9.9' <<<"$OUT" \
     && ok "…naming the command that agrees them" \
     || bad "names the marketplace add command" "the command" "absent"
 rm -rf "$(dirname "$d")"
 # Same pin, checkout now ON that tag: must go quiet.
 git -C "$PC" tag -d v9.9.9 >/dev/null 2>&1; git -C "$PC" tag -f v0.3.1 >/dev/null 2>&1
 d=$(pin_prefix v0.3.1)
-printf '%s' "$(pin_run "$d")" | grep -q 'pinned to' \
+grep -q 'pinned to' <<<"$(pin_run "$d")" \
     && bad "a matching pin stays quiet" "silence" "a report" \
     || ok "a pin matching the checkout tag says nothing"
 rm -rf "$(dirname "$d")"
@@ -2650,7 +2650,7 @@ rm -rf "$(dirname "$d")"
 # has no number for the halves check to compare.
 git -C "$PC" tag -d v0.3.1 >/dev/null 2>&1
 d=$(pin_prefix v0.3.1)
-printf '%s' "$(pin_run "$d")" | grep -q 'not on a tag' \
+grep -q 'not on a tag' <<<"$(pin_run "$d")" \
     && ok "a pin on an untagged checkout is reported" \
     || bad "a stale pin on an untagged checkout is reported" "the gap" "silence"
 rm -rf "$(dirname "$d")"
@@ -2671,13 +2671,13 @@ skills_cache() {  # <prefix> [<skill to leave out>] -> a prefix with the plugin 
 }
 d=$(mktemp -d)/.claude; skills_cache "$d" "$SK_LAST"
 OUT=$(CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$d" bash "$ROOT/install.sh" --dry-run 2>&1 </dev/null)
-printf '%s' "$OUT" | grep -q "plugin is missing skills this checkout ships: $SK_LAST\$" \
+grep -q "plugin is missing skills this checkout ships: $SK_LAST\$" <<<"$OUT" \
     && ok "a plugin cache missing a skill is named" \
     || bad "a plugin cache missing $SK_LAST is named" "a warning naming it" "silence"
 rm -rf "$(dirname "$d")"
 d=$(mktemp -d)/.claude; skills_cache "$d"
 OUT=$(CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$d" bash "$ROOT/install.sh" --dry-run 2>&1 </dev/null)
-printf '%s' "$OUT" | grep -q 'plugin is missing skills' \
+grep -q 'plugin is missing skills' <<<"$OUT" \
     && bad "a complete plugin cache stays silent" "no warning" "a warning" \
     || ok "a complete plugin cache stays silent"
 rm -rf "$(dirname "$d")"
@@ -2692,10 +2692,10 @@ mkdir -p "$d/plugins/cache/session-kit/session-kit/0.3.1" \
 printf '{"enabledPlugins":{"session-kit@session-kit":true},"extraKnownMarketplaces":{"session-kit":{"source":{"source":"github","repo":"sabilmakbar/claude-session-kit","ref":"v0.3.1"}}}}' \
     > "$d/settings.json"
 OUT=$(pin_run "$d")
-printf '%s' "$OUT" | grep -q 'pin has no effect' \
+grep -q 'pin has no effect' <<<"$OUT" \
     && ok "a pin below the cache names the blocking directory" \
     || bad "a pin below the cache is reported" "the dead pin" "silence"
-printf '%s' "$OUT" | grep -q "cache/session-kit/session-kit/0.3.2" \
+grep -q "cache/session-kit/session-kit/0.3.2" <<<"$OUT" \
     && ok "…and the directory it names is the newer one" \
     || bad "the blocking directory is named" "the 0.3.2 path" "absent"
 rm -rf "$(dirname "$d")"
@@ -2706,10 +2706,10 @@ mkdir -p "$d/plugins/cache/session-kit/session-kit/0.3.2"
 printf '{"enabledPlugins":{"session-kit@session-kit":true},"extraKnownMarketplaces":{"session-kit":{"source":{"source":"github","repo":"sabilmakbar/claude-session-kit"}}}}' \
     > "$d/settings.json"
 OUT=$(pin_run "$d")
-printf '%s' "$OUT" | grep -q 'pin has no effect' \
+grep -q 'pin has no effect' <<<"$OUT" \
     && bad "unpinned cache is not a dead pin" "the dev-shaped message" "a dead-pin report" \
     || ok "unpinned, the same cache is not called a dead pin"
-printf '%s' "$OUT" | grep -q 'the marketplace is not pinned' \
+grep -q 'the marketplace is not pinned' <<<"$OUT" \
     && ok "a remote unpinned marketplace gets the pin command" \
     || bad "remote unpinned marketplace is nudged" "the pin command" "silence"
 rm -rf "$(dirname "$d")"
@@ -2720,14 +2720,14 @@ mkdir -p "$d/plugins/cache/session-kit/session-kit/0.3.2"
 printf '{"enabledPlugins":{"session-kit@session-kit":true},"extraKnownMarketplaces":{"session-kit":{"source":{"source":"directory","path":"/tmp/x"}}}}' \
     > "$d/settings.json"
 OUT=$(pin_run "$d")
-printf '%s' "$OUT" | grep -q 'the marketplace is not pinned' \
+grep -q 'the marketplace is not pinned' <<<"$OUT" \
     && bad "a directory marketplace stays unnudged" "silence" "a pin nudge" \
     || ok "a directory marketplace is never nudged to pin"
 rm -rf "$(dirname "$d")"
 
 # No pin: nothing to say, on the same untagged checkout that just spoke.
 d=$(mktemp -d)/.claude; mkdir -p "$d"; printf '{}' > "$d/settings.json"
-printf '%s' "$(pin_run "$d")" | grep -q 'not on a tag\|pinned to' \
+grep -q 'not on a tag\|pinned to' <<<"$(pin_run "$d")" \
     && bad "no pin, no pin report" "silence" "a report" \
     || ok "no pin, no pin report"
 rm -rf "$(dirname "$d")"
@@ -2736,17 +2736,17 @@ rm -rf "$(dirname "$d")"
 # not the bare form that follows the default branch. And with no tag anywhere, it falls
 # back to the bare form but says what that means rather than passing it off as a pin.
 d=$(mktemp -d)/.claude; mkdir -p "$d"; printf '{}' > "$d/settings.json"
-printf '%s' "$(pin_run "$d")" | grep -q 'marketplace add sabilmakbar/claude-session-kit@v0.3.1$' \
+grep -q 'marketplace add sabilmakbar/claude-session-kit@v0.3.1$' <<<"$(pin_run "$d")" \
     && ok "no plugin: the add command is pinned to the checkout's tag" \
     || bad "no plugin: add command pinned" "@v0.3.1" "$(pin_run "$d" | grep 'marketplace add')"
 git -C "$PC" -c user.email=t@e -c user.name=t commit -q --allow-empty -m "past the tag" 2>/dev/null
-printf '%s' "$(pin_run "$d")" | grep -q 'marketplace add sabilmakbar/claude-session-kit@v0.3.1$' \
+grep -q 'marketplace add sabilmakbar/claude-session-kit@v0.3.1$' <<<"$(pin_run "$d")" \
     && ok "…and to the nearest tag behind it when HEAD has moved on" \
     || bad "add command pinned to nearest tag" "@v0.3.1" "$(pin_run "$d" | grep 'marketplace add')"
 git -C "$PC" tag -d v0.3.1 >/dev/null 2>&1
 OUT=$(pin_run "$d")
-printf '%s' "$OUT" | grep -q 'marketplace add sabilmakbar/claude-session-kit$' \
-    && printf '%s' "$OUT" | grep -q 'unpinned: no release tag is known' \
+grep -q 'marketplace add sabilmakbar/claude-session-kit$' <<<"$OUT" \
+    && grep -q 'unpinned: no release tag is known' <<<"$OUT" \
     && ok "no tag known: the bare form, labelled as unpinned" \
     || bad "no tag: bare form labelled" "bare add + unpinned note" "$(printf '%s' "$OUT" | grep -A3 'marketplace add')"
 rm -rf "$(dirname "$d")" "$(dirname "$PC")"
@@ -2791,12 +2791,12 @@ cp "$ROOT/install.sh" "$CB_C/install.sh"
 new_home; CBP="$FAKE/.claude"; mkdir -p "$CBP"
 OUT=$( cd "$CB_C" && CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$CBP" \
         bash install.sh 2>&1 </dev/null )
-printf '%s' "$OUT" | grep -q 'commit(s) behind' \
+grep -q 'commit(s) behind' <<<"$OUT" \
     && ok "integration: a behind checkout is reported" \
     || bad "integration: behind checkout reported" "a behind line" "$(printf '%s' "$OUT" | tail -3)"
 # No release is newer than HEAD (its only tag is ON it), and HEAD is a branch,
 # so a pull is the only move, and it is named as unpinned rather than passed off as one.
-printf '%s' "$OUT" | grep -q 'git -C .* pull' && printf '%s' "$OUT" | grep -q 'unpinned' \
+grep -q 'git -C .* pull' <<<"$OUT" && grep -q 'unpinned' <<<"$OUT" \
     && ok "…with no newer release, naming git pull as the unpinned move" \
     || bad "behind line names git pull, unpinned" "git -C ... pull + unpinned" "$(printf '%s' "$OUT" | grep -A2 'behind')"
 drop_home
@@ -2806,12 +2806,12 @@ cp "$ROOT/install.sh" "$CB_C/install.sh"
 new_home; CBP="$FAKE/.claude"; mkdir -p "$CBP"
 OUT=$( cd "$CB_C" && CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$CBP" \
         bash install.sh 2>&1 </dev/null )
-printf '%s' "$OUT" | grep -q 'fetch --tags && git -C .* checkout v9.9.9' \
+grep -q 'fetch --tags && git -C .* checkout v9.9.9' <<<"$OUT" \
     && ok "…with a newer release, naming a checkout of its tag" \
     || bad "behind line names the tag" "fetch --tags && checkout v9.9.9" "$(printf '%s' "$OUT" | grep -A2 'behind')"
-printf '%s' "$OUT" | grep -q 'git -C .* pull' \
+grep -q 'git -C .* pull' <<<"$OUT" \
     && bad "…and no pull" "no pull" "a pull" || ok "…and no pull"
-printf '%s' "$OUT" | grep -q 'marketplace add sabilmakbar/claude-session-kit@v9.9.9' \
+grep -q 'marketplace add sabilmakbar/claude-session-kit@v9.9.9' <<<"$OUT" \
     && ok "…and the pin for the plugin half" || bad "behind line pins the plugin" "@v9.9.9" "absent"
 drop_home
 git -C "$CB_C" tag -d v9.9.9 >/dev/null 2>&1
@@ -2822,7 +2822,7 @@ cp "$ROOT/install.sh" "$CB_C/install.sh"
 new_home; CBP="$FAKE/.claude"; mkdir -p "$CBP"
 OUT=$( cd "$CB_C" && CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$CBP" \
         bash install.sh 2>&1 </dev/null )
-printf '%s' "$OUT" | grep -q 'none of it is released yet' && ! printf '%s' "$OUT" | grep -q 'git -C .* pull' \
+grep -q 'none of it is released yet' <<<"$OUT" && ! grep -q 'git -C .* pull' <<<"$OUT" \
     && ok "…detached with no newer release, no pull is offered" \
     || bad "detached behind line" "no pull, 'not released'" "$(printf '%s' "$OUT" | grep -A2 'behind')"
 drop_home
@@ -2856,10 +2856,10 @@ git -C "$SH/c" fetch -q --depth 1 origin main 2>/dev/null
 new_home; CBP="$FAKE/.claude"; mkdir -p "$CBP"
 OUT=$( cd "$SH/c" && CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$CBP" \
         bash install.sh 2>&1 </dev/null )
-printf '%s' "$OUT" | grep -q 'commit(s) behind' \
+grep -q 'commit(s) behind' <<<"$OUT" \
     && ok "integration: a shallow clone behind upstream is reported" \
     || bad "shallow clone behind reported" "a behind line" "$(printf '%s' "$OUT" | tail -3)"
-printf '%s' "$OUT" | grep -q 'checkout v0.1.0' \
+grep -q 'checkout v0.1.0' <<<"$OUT" \
     && bad "…without naming an older tag as the upgrade" "no checkout v0.1.0" "$(printf '%s' "$OUT" | grep -A2 'behind')" \
     || ok "…without naming an older tag as the upgrade"
 drop_home
@@ -2871,7 +2871,7 @@ rm -rf "$SH"
 new_home; UP="$FAKE/.claude"; mkdir -p "$UP"
 CLAUDE_SESSION_KIT_NO_GATE=1 CLAUDE_SESSION_KIT_PREFIX="$UP" bash "$ROOT/install.sh" >/dev/null 2>&1
 OUT=$(CLAUDE_SESSION_KIT_PREFIX="$UP" bash "$ROOT/install.sh" --uninstall 2>&1)
-printf '%s' "$OUT" | grep -q 'claude plugin uninstall' \
+grep -q 'claude plugin uninstall' <<<"$OUT" \
     && ok "integration: uninstall names the plugin command" || bad "uninstall names plugin cmd" "present" "absent"
 printf '%s' "$OUT" | awk '/plugin uninstall/{u=NR} /marketplace remove/{m=NR} END{exit !(u&&m&&u<m)}' \
     && ok "…with uninstall before marketplace remove" \
