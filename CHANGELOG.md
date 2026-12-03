@@ -18,6 +18,15 @@ that was tagged, and the tag is what you check out to go back to it. Versions mo
 from claude-memory-kit: the two share conventions, neither depends on the other, and a bump in one
 says nothing about the other.
 
+## Unreleased
+
+### Fixed
+
+- Installer-output checks in `tests/run.sh` read the output from a variable instead of piping it
+  into `grep -q`. About one suite run in 500 failed one of them although the output held the
+  expected line; 3,000 passes of the affected block now give 0 failures, against 13 before
+  ([#63](https://github.com/sabilmakbar/claude-session-kit/pull/63)).
+
 ## 0.6.0
 
 Released on 2026-12-01.
