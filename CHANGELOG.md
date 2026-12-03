@@ -24,7 +24,8 @@ says nothing about the other.
 
 - Installer-output checks in `tests/run.sh` read the output from a variable instead of piping it
   into `grep -q`. About one suite run in 500 failed one of them although the output held the
-  expected line; 3,000 passes of the affected block now give 0 failures, against 13 before.
+  expected line; 3,000 passes of the affected block now give 0 failures, against 13 before
+  ([#63](https://github.com/sabilmakbar/claude-session-kit/pull/63)).
 
 ## 0.6.0
 
