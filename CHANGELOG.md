@@ -28,6 +28,11 @@ says nothing about the other.
   them failed on a macOS CI run this way. In 19,200 trials of such a check, the piped form failed
   29 times and the here-string form never did
   ([#65](https://github.com/sabilmakbar/claude-session-kit/pull/65)).
+- `cs_find` could miss a session whose first prompt held the searched word, when the session was
+  long and the caller ran with `pipefail`, as the handoff scripts do. The content fallback quit
+  reading at its first hit, which killed the process feeding it and turned the hit into a miss.
+  It now reads the text first and then tests it. `cs_version_verified` had the same pipe form and
+  changes the same way.
 
 ## 0.6.1
 
