@@ -62,8 +62,10 @@ note_write() {
     tmp="$dir/.$id.tmp.$$"
     { printf '<!-- lines=%s -->\n' "${lines:-?}"; cat; } >"$tmp" || { rm -f "$tmp"; return 1; }
 
-    # An empty note would surface as noise at every future resume.
-    sed 1d "$tmp" | grep -q '[^[:space:]]' || {
+    # An empty note would surface as noise at every future resume. The body is read into a
+    # variable first: `grep -q` on a pipe quits at its first hit and kills the writer, which
+    # under pipefail refused real notes as empty.
+    grep -q '[^[:space:]]' <<<"$(sed 1d "$tmp")" || {
         rm -f "$tmp"; echo "note: empty body — nothing written" >&2; return 1; }
 
     mv "$tmp" "$dir/$id.md" || { rm -f "$tmp"; return 1; }
