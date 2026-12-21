@@ -69,6 +69,14 @@ shown to. Same process → silent. New process (restart, resume) → shown once,
 advances. `note_write` also stamps the marker with the writer's own process, so a
 note never echoes back into the session that just wrote it.
 
+A compaction happens inside one process and drops the note from context, so the pid
+gate alone would never show it again. The marker's second line holds the number of
+`compact_boundary` entries the transcript had when the note was last shown or written.
+A higher count now means a compaction happened since, and the note is shown once more.
+The pattern is matched with its bare quotes, so a message that only quotes it (escaped
+inside the JSON line) is not counted. A marker with no second line, from before this
+change, counts as zero compactions.
+
 ## D6. Staleness is measured and always shown
 
 A note claiming "next: write the exporter" after the exporter shipped is worse than
