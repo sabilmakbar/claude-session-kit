@@ -1099,6 +1099,12 @@ is "writing replaces, never appends" "replaced" "$(note_read "$ID")"
 printf '   \n\t\n' | note_write 2>/dev/null
 is "a whitespace-only body is refused" 1 "$?"
 is "…and the previous note survives the refusal" "replaced" "$(note_read "$ID")"
+# The emptiness check stops reading at the first non-blank character, and this suite runs
+# with pipefail on. On a body larger than a pipe buffer the process feeding the check was
+# killed, so a real note was refused as empty and removed. A short body cannot show this.
+awk 'BEGIN { for (i = 0; i < 3000; i++) printf "- decided item %d: a line long enough that the whole note is far past one pipe buffer\n", i }' | note_write
+is "a long note is written, not refused as empty" 0 "$?"
+is "…and read back whole" 3000 "$(note_read "$ID" | wc -l | tr -d ' ')"
 unset CLAUDE_CODE_SESSION_ID
 printf 'orphan\n' | note_write 2>/dev/null
 is "note_write refuses with no current session" 1 "$?"
