@@ -32,7 +32,8 @@ says nothing about the other.
   long and the caller ran with `pipefail`, as the handoff scripts do. The content fallback quit
   reading at its first hit, which killed the process feeding it and turned the hit into a miss.
   It now reads the text first and then tests it. `cs_version_verified` had the same pipe form and
-  changes the same way.
+  changes the same way
+  ([#66](https://github.com/sabilmakbar/claude-session-kit/pull/66)).
 
 ## 0.6.1
 
