@@ -267,6 +267,20 @@ add_line "$D" "$(jq -cn '{type:"user",message:{role:"user",content:[{type:"tool_
 is "a term seen only in tool output does not match" "$C" "$(cs_find dev-pipeline)"
 drop_home
 
+# The probe stops reading at the first hit, and this suite runs with pipefail on, as the
+# handoff scripts do. On a long session the writers behind the probe were still printing
+# when it stopped, were killed, and a hit read as a miss. The fixture's tail is far larger
+# than a pipe buffer so the writer is always mid-output, and the term is in the first
+# prompt so the probe stops as early as it can. A short fixture cannot show this.
+new_home
+L=11111111-0000-0000-0000-000000000005; T=$(transcript "$L")
+add_custom "$L" "Unrelated long session"
+add_user "$L" "the zebra-routing note is the first thing said here"
+awk 'BEGIN { for (i = 0; i < 500; i++) printf "{\"type\":\"user\",\"message\":{\"content\":\"filler words that pad the tail of this transcript past one pipe buffer %d lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua\"}}\n", i }' >>"$T"
+is "a term in the first prompt of a long session is found" "$L" "$(cs_find zebra-routing)"
+is "…and an absent term still finds nothing there" "" "$(cs_find zzzz-nobody-said-this)"
+drop_home
+
 # --- title validation -------------------------------------------------------
 
 echo "title validation"

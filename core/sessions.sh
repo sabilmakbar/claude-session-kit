@@ -68,7 +68,7 @@ cs_version_verified() {  # <version> -> 0 if recorded
     local list=""
     list=$(_cs_verified_list)
     [ -n "$list" ] || list="$CLAUDE_SESSION_KIT_VERIFIED_VERSION"
-    printf '%s\n' "$list" | grep -qxF "$1"
+    grep -qxF "$1" <<<"$list"
 }
 
 # Human-facing summary of what has passed here: one version, or the span and how
@@ -524,15 +524,19 @@ cs_find() {
 # and transcripts reach tens of thousands. The first prompt is added back explicitly: it
 # is the one old entry that reliably says what the session was FOR.
 _cs_content_match() {  # <lower-term> <transcript-path>
-    local term="$1" f="$2" dir=""
+    local term="$1" f="$2" dir="" text=""
     dir=$(basename "$(dirname "$f")" | tr '[:upper:]' '[:lower:]')
     case "$dir" in *"$term"*) return 0;; esac
-    {
+    # Read it all, then test. `grep -q` on the end of a pipe quits at its first hit and
+    # kills the writers, which under pipefail turns a hit into a miss. A failing writer
+    # must not decide the answer either, only the text it produced.
+    text=$({
         cs_first_prompt "$f" 2>/dev/null
         tail -n 400 "$f" 2>/dev/null \
             | jq -r '.message.content
                      | if type == "array" then [.[]? | select(.type == "text") | .text] | join(" ")
                        elif type == "string" then .
                        else empty end' 2>/dev/null
-    } | tr '[:upper:]' '[:lower:]' | grep -qF -- "$term"
+    } | tr '[:upper:]' '[:lower:]') || true
+    grep -qF -- "$term" <<<"$text"
 }
