@@ -674,7 +674,7 @@ grep -q "claude code running" "$REPORT" 2>/dev/null \
 
 is "--report prints the recorded failure" 0 \
    "$(bash "$ROOT/tests/smoke.sh" --report >/dev/null 2>&1; echo $?)"
-bash "$ROOT/tests/smoke.sh" --report 2>/dev/null | grep -q 'smoke failure' \
+grep -q 'smoke failure' <<<"$(bash "$ROOT/tests/smoke.sh" --report 2>/dev/null)" \
     && ok "--report emits the report body" \
     || bad "--report emits the report body" "body" "nothing"
 
@@ -985,12 +985,12 @@ printf '\n' >>"$DRC/docs/INTERNALS.md"; drg add -A; drg commit -q --no-verify -m
 is "only non-deployed paths changed since the deploy: silent" "" "$(drift)"
 
 printf '\n' >>"$DRC/core/sessions.sh"; drg add -A; drg commit -q --no-verify -m lib
-printf '%s' "$(drift)" | grep -q 'does not match this checkout' \
+grep -q 'does not match this checkout' <<<"$(drift)" \
     && ok "a deployed file changed since the deploy: reported" \
     || bad "lib change reported" "a mismatch notice" "silence"
-printf '%s' "$(drift)" | grep -q 'core/sessions.sh' \
+grep -q 'core/sessions.sh' <<<"$(drift)" \
     && ok "…naming the file that differs" || bad "names the file" "core/sessions.sh" "absent"
-printf '%s' "$(drift)" | grep -q 'bash install.sh' \
+grep -q 'bash install.sh' <<<"$(drift)" \
     && ok "…and the command that fixes it" || bad "names install.sh" "bash install.sh" "absent"
 
 # Unknowable state is silence, never a guess: a git hook must not break a pull over an
@@ -1005,7 +1005,7 @@ is "a version from some other clone: silent" "" "$(drift)"
 # Deployed from a dirty tree. The -dirty suffix is stripped and the commit still anchors it,
 # so this must report rather than fall into the silence above.
 printf '%s-dirty\n' "$(drg describe --tags --always HEAD~2)" >"$DRH/session-kit/.kit-version"
-printf '%s' "$(drift)" | grep -q 'does not match' \
+grep -q 'does not match' <<<"$(drift)" \
     && ok "a -dirty deploy label still resolves to its commit" \
     || bad "-dirty label resolves" "a mismatch notice" "silence"
 
@@ -2527,15 +2527,15 @@ new_home
 OUT=$(HOME="$FAKE" CLAUDE_SESSION_KIT_PREFIX="$FAKE/.claude" bash "$H" 2>&1)
 printf '%s' "$OUT" | jq -e . >/dev/null 2>&1 \
     && ok "kit absent: the hook emits valid JSON" || bad "kit absent: valid JSON" "an object" "$OUT"
-printf '%s' "$OUT" | jq -r '.hookSpecificOutput.additionalContext' 2>/dev/null | grep -q 'install\.sh' \
+grep -q 'install\.sh' <<<"$(jq -r '.hookSpecificOutput.additionalContext' <<<"$OUT" 2>/dev/null)" \
     && ok "…and it names install.sh" || bad "hook names install.sh" "a mention" "$OUT"
 # It reports that kit files are missing, so it must not need one to say so, and must not
 # need jq either — the rule the health hook in the sibling kit already follows. Testing a
 # path with [ -r ] is the point, so only INVOCATION counts: comments and the existence check
 # are fine, sourcing a kit library or piping through jq is not.
 BODY=$(sed 's/#.*//' "$H")
-printf '%s' "$BODY" | grep -qwE 'jq|node' \
-    || printf '%s' "$BODY" | grep -qE '^[[:space:]]*\.[[:space:]]|source[[:space:]]' \
+grep -qwE 'jq|node' <<<"$BODY" \
+    || grep -qE '^[[:space:]]*\.[[:space:]]|source[[:space:]]' <<<"$BODY" \
     && bad "the hook invokes nothing it reports on" "no jq, node, or sourcing" "it invokes one" \
     || ok "the hook invokes nothing it reports on"
 drop_home
@@ -2895,7 +2895,7 @@ for k in name version description author; do
 done
 # Without a semver version Claude Code keys the plugin cache by commit SHA instead of a
 # release, which makes "which version is installed" unanswerable.
-jq -r .version "$PJ" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' \
+grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' <<<"$(jq -r .version "$PJ")" \
     && ok "plugin.json version is semver" \
     || bad "plugin.json version is semver" "x.y.z" "$(jq -r .version "$PJ")"
 is "marketplace points at this repo" "./" "$(jq -r '.plugins[0].source' "$MJ")"
