@@ -27,7 +27,10 @@ Exactly three sections. Short bullets, front-load what matters.
 - `## Done` — finished AND verified work only. Nothing aspirational; if tests did
   not pass, it is not done.
 - `## Next` — the immediate open thread, in actionable form. The first bullet should
-  be the thing to pick up first.
+  be the thing to pick up first. Items blocked on the user's decision go here too, each
+  starting `Waiting on you:` and naming the concrete thing, not a label from the session.
+  Keep each one until the user decides it, then delete it: a decided item left in the
+  note is stale and reads as still open.
 
 Keep the whole note under ~30 lines. What must outlive the session (architecture,
 durable decisions) belongs in a design doc, not here. Personal working state that
