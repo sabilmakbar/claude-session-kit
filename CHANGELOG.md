@@ -18,6 +18,22 @@ that was tagged, and the tag is what you check out to go back to it. Versions mo
 from claude-memory-kit: the two share conventions, neither depends on the other, and a bump in one
 says nothing about the other.
 
+## Unreleased
+
+### Fixed
+
+- The session note was shown once per Claude Code process, so a compaction in the middle of a
+  session removed it from context and it never came back. The note now returns once after each
+  compaction. The seen-marker also records how many compactions the transcript had when the note
+  was last shown or written, and a higher count shows it again. A note written after a compaction
+  is not echoed straight back, and a session that was compacted before this change sees its
+  note once more after upgrading.
+
+### Changed
+
+- The session-note skill now tells the agent to keep items that wait on the user in the Next
+  section, each starting with "Waiting on you:", and to delete one once the user decides it.
+
 ## 0.6.2
 
 Released on 2026-12-21.
