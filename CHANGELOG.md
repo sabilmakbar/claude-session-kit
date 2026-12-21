@@ -34,6 +34,9 @@ says nothing about the other.
   It now reads the text first and then tests it. `cs_version_verified` had the same pipe form and
   changes the same way
   ([#66](https://github.com/sabilmakbar/claude-session-kit/pull/66)).
+- `note_write` refused a real note as empty, and did not write it, when the note was long and the
+  caller ran with `pipefail`. Its emptiness check quit reading at the first non-blank character,
+  which killed the process feeding it. It now reads the body first and then tests it.
 
 ## 0.6.1
 
