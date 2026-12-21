@@ -26,7 +26,8 @@ says nothing about the other.
   piping it into `grep -q`. With `pipefail` on, `grep -q` can quit at its first match while the
   writer is still printing, and the check then fails although the expected text is there. One of
   them failed on a macOS CI run this way. In 19,200 trials of such a check, the piped form failed
-  29 times and the here-string form never did.
+  29 times and the here-string form never did
+  ([#65](https://github.com/sabilmakbar/claude-session-kit/pull/65)).
 
 ## 0.6.1
 
