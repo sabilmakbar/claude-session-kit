@@ -213,7 +213,7 @@ check_whole_entry() {  # <file> <id> <type> <resolved> <entries>
     local got="$4"
     [ -n "$5" ] || return 0
     checked_titles=$((checked_titles+1))
-    printf '%s\n' "$5" | grep -Fxq "$got" && return 0
+    grep -Fxq "$got" <<<"$5" && return 0
     notanentry=$((notanentry+1))
     # The id goes to the report; the title stays on your terminal only.
     SUSPECT="$SUSPECT${2:0:8}
@@ -273,8 +273,8 @@ while IFS= read -r file; do
     [ "$found" = "$file" ] || { unresolved_path=$((unresolved_path+1)); continue; }
 
     tagged=$(scan "$file")
-    printf '%s\n' "$tagged" | grep -qx '!' && unparsed=$((unparsed+1))
-    printf '%s\n' "$tagged" | grep -qE '^(custom-title|ai-title)	' && titled=$((titled+1))
+    grep -qx '!' <<<"$tagged" && unparsed=$((unparsed+1))
+    grep -qE '^(custom-title|ai-title)	' <<<"$tagged" && titled=$((titled+1))
 
     # A name is always required. Falling all the way through to the short id is a
     # legitimate answer; empty never is, because callers print it.

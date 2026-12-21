@@ -18,6 +18,17 @@ that was tagged, and the tag is what you check out to go back to it. Versions mo
 from claude-memory-kit: the two share conventions, neither depends on the other, and a bump in one
 says nothing about the other.
 
+## Unreleased
+
+### Fixed
+
+- The remaining `grep -q` checks in the test scripts read the output from a variable instead of
+  piping it into `grep -q`. With `pipefail` on, `grep -q` can quit at its first match while the
+  writer is still printing, and the check then fails although the expected text is there. One of
+  them failed on a macOS CI run this way. In 19,200 trials of such a check, the piped form failed
+  29 times and the here-string form never did
+  ([#65](https://github.com/sabilmakbar/claude-session-kit/pull/65)).
+
 ## 0.6.1
 
 Released on 2026-12-03.
