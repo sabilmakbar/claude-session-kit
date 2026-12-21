@@ -27,12 +27,14 @@ says nothing about the other.
   compaction. The seen-marker also records how many compactions the transcript had when the note
   was last shown or written, and a higher count shows it again. A note written after a compaction
   is not echoed straight back, and a session that was compacted before this change sees its
-  note once more after upgrading.
+  note once more after upgrading
+  ([#70](https://github.com/sabilmakbar/claude-session-kit/pull/70)).
 
 ### Changed
 
 - The session-note skill now tells the agent to keep items that wait on the user in the Next
-  section, each starting with "Waiting on you:", and to delete one once the user decides it.
+  section, each starting with "Waiting on you:", and to delete one once the user decides it
+  ([#70](https://github.com/sabilmakbar/claude-session-kit/pull/70)).
 
 ## 0.6.2
 
