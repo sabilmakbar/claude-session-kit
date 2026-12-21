@@ -1183,7 +1183,30 @@ is "…with exit 0" 0 "$RC"
 case "$OUT" in *"transcript entries ago"*) ok "…stamped with its age" ;;
     *) bad "…stamped with its age" "an age line" "$(printf '%s' "$OUT" | head -1)";; esac
 is "…and only once — the next prompt is silent" "" "$(hook_note "$ID")"
+
+# A compaction inside the same process drops the note from context; the transcript gets a
+# compact_boundary entry, and the note must come back once per boundary.
+add_user "$ID" 'the text "subtype":"compact_boundary" quoted in a message is not a compaction'
+is "quoted boundary text in a message does not re-show the note" "" "$(hook_note "$ID")"
+add_line "$ID" '{"type":"system","subtype":"compact_boundary","sessionId":"x"}'
+OUT=$(hook_note "$ID")
+case "$OUT" in *'🪨'*) ok "a compaction shows the note again" ;;
+    *) bad "a compaction shows the note again" "the note" "${OUT:-nothing}";; esac
+is "…and only once per compaction" "" "$(hook_note "$ID")"
+add_line "$ID" '{"type":"system","subtype":"compact_boundary","sessionId":"x"}'
+OUT=$(hook_note "$ID")
+case "$OUT" in *'🪨'*) ok "a second compaction shows it again" ;;
+    *) bad "a second compaction shows it again" "the note" "${OUT:-nothing}";; esac
 { kill "$NEWPID" && wait "$NEWPID"; } 2>/dev/null
+
+# A note written after earlier compactions is already in the writer's context.
+ID2=55555555-0000-0000-0000-000000000010; transcript "$ID2" >/dev/null
+add_ai "$ID2" "T"; add_line "$ID2" '{"type":"system","subtype":"compact_boundary","sessionId":"x"}'
+rm -f "$PIDS"/*.json; pidfile "$$" "$ID2" "n"
+export CLAUDE_CODE_SESSION_ID="$ID2"
+printf '%s\n' "$HOSTILE_NOTE" | note_write
+unset CLAUDE_CODE_SESSION_ID
+is "a note written after a compaction is not echoed back" "" "$(hook_note "$ID2")"
 
 # A dead registration must not surface the note (cannot attribute it to a process).
 rm -f "$PIDS"/*.json; pidfile 999999 "$ID" "n"; rm -f "$FAKE/.claude/session-notes/$ID.seen"

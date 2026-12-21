@@ -35,17 +35,23 @@ sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null | tr -cd '
 # session, the .seen marker names the process the note was last shown to (or that
 # wrote it). Same process → already delivered → silent. No live pid yet (registration
 # lag on the very first prompt) → skip now, the next prompt catches it.
+# A compaction inside one process drops the note from context, so the marker also holds
+# the compactions seen (line 2); a higher count in the transcript shows the note again.
 pid=$(_nn_live_pid "$sid") || exit 0
-seen=""
-[ -r "$(_nn_dir)/$sid.seen" ] && seen=$(head -1 "$(_nn_dir)/$sid.seen" 2>/dev/null | tr -cd '0-9')
-[ "$pid" = "$seen" ] && exit 0
+seen=""; seen_n=0
+if [ -r "$(_nn_dir)/$sid.seen" ]; then
+    seen=$(sed -n 1p "$(_nn_dir)/$sid.seen" 2>/dev/null | tr -cd '0-9')
+    seen_n=$(sed -n 2p "$(_nn_dir)/$sid.seen" 2>/dev/null | tr -cd '0-9')
+fi
+n=$(_nn_boundaries "$sid")
+[ "$pid" = "$seen" ] && [ "$n" -le "${seen_n:-0}" ] && exit 0
 
 out=$(note_render "$sid" 2>/dev/null)
 [ -n "$out" ] || exit 0
 
 # Mark BEFORE printing: if the write fails, stay silent rather than risk repeating
 # the note on every prompt of this session.
-printf '%s\n' "$pid" >"$(_nn_dir)/$sid.seen" 2>/dev/null || exit 0
+printf '%s\n%s\n' "$pid" "$n" >"$(_nn_dir)/$sid.seen" 2>/dev/null || exit 0
 
 printf '%s\n(If this note no longer matches the conversation, say so briefly and update it with the session-note skill.)\n' "$out"
 exit 0

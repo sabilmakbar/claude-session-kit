@@ -38,6 +38,15 @@ _nn_transcript_lines() {  # <id> -> entry count of the transcript, or non-zero
     wc -l <"$tr" | tr -d ' '
 }
 
+# <id> -> how many compactions the transcript records (0 when it cannot tell). The pattern
+# has bare quotes, so a message that merely quotes it, escaped inside JSON, is not counted.
+_nn_boundaries() {
+    local tr="" n=""
+    tr=$(cs_transcript_path "$1") || { printf '0'; return 0; }
+    n=$(grep -c '"subtype":"compact_boundary"' "$tr" 2>/dev/null)
+    printf '%s' "${n:-0}"
+}
+
 _nn_live_pid() {  # <id> -> pid of the live CLI process running this session
     local pf="" pid=""
     pf=$(cs_pid_file "$1") || return 1
@@ -71,9 +80,10 @@ note_write() {
     mv "$tmp" "$dir/$id.md" || { rm -f "$tmp"; return 1; }
 
     # The writing process already has the note in its context; only FUTURE processes
-    # should have it surfaced. Stamp the seen-marker with the writer's own pid.
+    # should have it surfaced. Stamp the seen-marker with the writer's own pid and the
+    # compactions so far, so a note written after a compaction is not shown back at once.
     if pid=$(_nn_live_pid "$id"); then
-        printf '%s\n' "$pid" >"$dir/$id.seen" 2>/dev/null
+        printf '%s\n%s\n' "$pid" "$(_nn_boundaries "$id")" >"$dir/$id.seen" 2>/dev/null
     fi
     return 0
 }
