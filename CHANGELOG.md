@@ -27,6 +27,12 @@ says nothing about the other.
   session is waiting on the result. The user confirms the target by title first, and the report
   grants the receiver nothing. The reasoning is recorded as D7 in `docs/DESIGN-handoff.md`
   ([#72](https://github.com/sabilmakbar/claude-session-kit/pull/72)).
+- A session that claims a handoff is now offered a title. `claim.sh` ends its output with a short
+  block giving the session's current name and the handoff topic, and the handoff skill tells the
+  agent to run `suggest-rename` with that topic once the assertions check out. Only options are
+  shown, and nothing is renamed until the user picks one. The topic is cut to one line and quoted,
+  because it is data from the old session. The reasoning is recorded as D8 in
+  `docs/DESIGN-handoff.md`.
 
 ## 0.6.3
 

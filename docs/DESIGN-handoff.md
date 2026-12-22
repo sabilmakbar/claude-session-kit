@@ -399,3 +399,32 @@ that it was read.
 
 **What would reopen this.** A way for the kit to know that the old session is blocked, so the
 trigger would not depend on the sender reading the old session's note.
+
+## D8. A claimed session is offered a title, and nothing is renamed without the user
+
+A session that claims a handoff starts with a name taken from its first message, which is a
+pickup prompt and says little about the work it was handed. The topic of the handoff is the best
+available seed for a better one, and the moment the claim finishes is when the agent has the topic
+in front of it.
+
+**The cue comes from `claim.sh`, not from the skill alone.** Naming is a skill, and no script can
+invoke a skill, so the script cannot rename anything and should not try. What it can do is end its
+output with a short block that gives the session's current name and the handoff topic and asks for
+the `suggest-rename` skill. A line in the skill text alone would depend on the agent remembering
+it, which is the failure `hooks/session-drift.sh` records as issue #20. A cue printed where the
+agent is already reading does not.
+
+**It asks for options and applies nothing.** `suggest-rename` never renames, and `rename-session`
+applies only a title the user picked. The cue repeats that, so "automatic" means the options appear
+without being asked for, not that the name changes.
+
+**The topic is data.** It comes from the old session's `.handed` marker, which the old session
+wrote. The script cuts it to one line and 200 characters and quotes it, and the instruction around
+it is fixed text, so a topic cannot add lines or instructions of its own. When the marker is gone
+(already released) the cue still appears, without a topic.
+
+**Only the split claim is covered.** Cross-machine import has its own title handling (D5), and the
+cue does not touch it.
+
+**What would reopen this.** A way for a script to start a skill. Then the cue could become the
+action itself, with the same rule that the user picks the title.
