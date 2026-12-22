@@ -25,7 +25,8 @@ says nothing about the other.
 - The handoff skill now says how to report back to the session a handoff came from. The report is
   optional and short, covers status only and never the note body, and is sent only when the old
   session is waiting on the result. The user confirms the target by title first, and the report
-  grants the receiver nothing. The reasoning is recorded as D7 in `docs/DESIGN-handoff.md`.
+  grants the receiver nothing. The reasoning is recorded as D7 in `docs/DESIGN-handoff.md`
+  ([#72](https://github.com/sabilmakbar/claude-session-kit/pull/72)).
 
 ## 0.6.3
 
