@@ -51,3 +51,21 @@ echo "claim: linked ${OLD:0:8} -> ${NEW:0:8}"
 echo
 echo "--- HANDOFF note (this session's seed context) ---"
 cat "$DIR/HANDOFF.md"
+
+# A fresh session is named from its first message, which says little about the work it was
+# handed. This goes last, where the agent is reading, so it is told at the moment it can act.
+# It asks for options only: suggest-rename applies nothing. The name and topic are data, so
+# each is cut to one line and quoted, and the instruction around them is fixed text.
+_one() { local s="${1//$'\n'/ }"; s="${s//$'\r'/ }"; printf '%s' "${s:0:200}"; }
+NAME=$(cs_resolve_name "$NEW" 2>/dev/null || true)
+TOPIC=""
+if [ -r "$MARKER" ]; then TOPIC=$(jq -r '.topic // empty' "$MARKER" 2>/dev/null || true); fi
+echo
+echo "--- Title ---"
+if [ -n "$TOPIC" ]; then
+    printf 'This session is named "%s"; the handoff topic is "%s". Run the suggest-rename skill now, seeded with that topic, and show its options. Apply nothing until the user picks one.\n' \
+        "$(_one "$NAME")" "$(_one "$TOPIC")"
+else
+    printf 'This session is named "%s". Run the suggest-rename skill now and show its options. Apply nothing until the user picks one.\n' \
+        "$(_one "$NAME")"
+fi

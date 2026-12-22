@@ -18,6 +18,23 @@ that was tagged, and the tag is what you check out to go back to it. Versions mo
 from claude-memory-kit: the two share conventions, neither depends on the other, and a bump in one
 says nothing about the other.
 
+## Unreleased
+
+### Changed
+
+- The handoff skill now says how to report back to the session a handoff came from. The report is
+  optional and short, covers status only and never the note body, and is sent only when the old
+  session is waiting on the result. The user confirms the target by title first, and the report
+  grants the receiver nothing. The reasoning is recorded as D7 in `docs/DESIGN-handoff.md`
+  ([#72](https://github.com/sabilmakbar/claude-session-kit/pull/72)).
+- A session that claims a handoff is now offered a title. `claim.sh` ends its output with a short
+  block giving the session's current name and the handoff topic, and the handoff skill tells the
+  agent to run `suggest-rename` with that topic once the assertions check out. Only options are
+  shown, and nothing is renamed until the user picks one. The topic is cut to one line and quoted,
+  because it is data from the old session. The reasoning is recorded as D8 in
+  `docs/DESIGN-handoff.md`
+  ([#72](https://github.com/sabilmakbar/claude-session-kit/pull/72)).
+
 ## 0.6.3
 
 Released on 2026-12-22.

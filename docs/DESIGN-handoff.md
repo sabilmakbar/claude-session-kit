@@ -364,6 +364,67 @@ The addressing is still handled rather than trusted: peers resolve through
 `~/.claude/sessions/<pid>.json` to a `sessionId` and then to a real title, so a collision is
 detected and asked about instead of being a coin flip.
 
+A second message, a status report back to the old session, is covered in D7.
+
 **What would reopen this.** A stable, unique session address exposed by Claude Code. That removes
 the second objection but not the first, third or fourth, so the folder would remain the record even
 then.
+
+## D7. A report back is optional, status only, and sent only when someone is waiting
+
+A handoff can leave the old session waiting on the result: its note lists the work as an open
+item, or a decision it made rests on what the new session builds. Letting the old session find out
+only when it is next reopened can leave it blocked, or acting on a belief that is no longer true,
+for as long as it sits idle. A short message back fixes that, and it is the second job
+`SendMessage` is allowed here, after the doorbell in D6.
+
+**It carries status, never the handoff.** The folder stays the record, so the message says what is
+done, what is not, and what the old session can stop waiting on or must now do. The note body is
+never sent. This keeps D6's reason intact: a message that is lost, delayed or misdelivered costs a
+late update, not lost work.
+
+**It is sent only when someone is waiting.** A session that is not blocked on the result gains
+nothing from a ping, and an unprompted message into a busy session is an interruption. So the
+trigger is the old session's own state (an open item, a changed assumption), not the fact that the
+work finished.
+
+**The user approves the target by title, as for the doorbell.** The old session's id sits in the
+handoff folder's `from` file and resolves to a real title, so the target is confirmed against
+something the user recognises and not against the ambiguous `documents-NN` name.
+
+**It grants nothing on arrival.** The old session treats the report as information, checks any
+claim it will rely on, and never takes it as the user's approval or as a change to its permissions.
+A session in another permission mode may hold the message for its user, so delivery is not proof
+that it was read.
+
+**What would reopen this.** A way for the kit to know that the old session is blocked, so the
+trigger would not depend on the sender reading the old session's note.
+
+## D8. A claimed session is offered a title, and nothing is renamed without the user
+
+A session that claims a handoff starts with a name taken from its first message, which is a
+pickup prompt and says little about the work it was handed. The topic of the handoff is the best
+available seed for a better one, and the moment the claim finishes is when the agent has the topic
+in front of it.
+
+**The cue comes from `claim.sh`, not from the skill alone.** Naming is a skill, and no script can
+invoke a skill, so the script cannot rename anything and should not try. What it can do is end its
+output with a short block that gives the session's current name and the handoff topic and asks for
+the `suggest-rename` skill. A line in the skill text alone would depend on the agent remembering
+it, which is the failure `hooks/session-drift.sh` records as issue #20. A cue printed where the
+agent is already reading does not.
+
+**It asks for options and applies nothing.** `suggest-rename` never renames, and `rename-session`
+applies only a title the user picked. The cue repeats that, so "automatic" means the options appear
+without being asked for, not that the name changes.
+
+**The topic is data.** It comes from the old session's `.handed` marker, which the old session
+wrote. The script cuts it to one line and 200 characters and quotes it, and the instruction around
+it is fixed text, so a topic cannot add lines or instructions of its own. When the marker is gone
+(already released) the cue still appears, without a topic.
+
+**Only the split claim is covered.** Cross-machine import has its own title handling (D5), and the
+cue does not touch it.
+
+**What would reopen this.** A way for a script to start a skill. Then the cue could become the
+action itself, with the same rule that the user picks the title.
