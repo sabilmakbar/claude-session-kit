@@ -18,6 +18,15 @@ that was tagged, and the tag is what you check out to go back to it. Versions mo
 from claude-memory-kit: the two share conventions, neither depends on the other, and a bump in one
 says nothing about the other.
 
+## Unreleased
+
+### Changed
+
+- The handoff skill now says how to report back to the session a handoff came from. The report is
+  optional and short, covers status only and never the note body, and is sent only when the old
+  session is waiting on the result. The user confirms the target by title first, and the report
+  grants the receiver nothing. The reasoning is recorded as D7 in `docs/DESIGN-handoff.md`.
+
 ## 0.6.3
 
 Released on 2026-12-22.
