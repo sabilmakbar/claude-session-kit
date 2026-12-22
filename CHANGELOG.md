@@ -32,7 +32,8 @@ says nothing about the other.
   agent to run `suggest-rename` with that topic once the assertions check out. Only options are
   shown, and nothing is renamed until the user picks one. The topic is cut to one line and quoted,
   because it is data from the old session. The reasoning is recorded as D8 in
-  `docs/DESIGN-handoff.md`.
+  `docs/DESIGN-handoff.md`
+  ([#72](https://github.com/sabilmakbar/claude-session-kit/pull/72)).
 
 ## 0.6.3
 
